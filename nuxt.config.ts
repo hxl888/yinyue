@@ -1,8 +1,12 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+// Pages 子路径：NUXT_APP_BASE_URL=/yinyue/ nuxt generate
+const baseURL = process.env.NUXT_APP_BASE_URL || '/'
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
 
   app: {
+    baseURL,
     head: {
       htmlAttrs: { lang: 'zh-CN' },
       title: 'Yinyue · 在线乐器',
@@ -25,7 +29,7 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#1c2a24' },
       ],
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/svg+xml', href: `${baseURL}favicon.svg`.replace(/\/{2,}/g, '/') },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
@@ -44,7 +48,7 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  // Cut file-watch pressure (samples are static; EMFILE on some Macs)
+  // Cut file-watch pressure (samples stay in public/; only skip watching)
   vite: {
     server: {
       watch: {
@@ -52,8 +56,6 @@ export default defineNuxtConfig({
       },
     },
   },
-
-  ignore: ['public/samples/**'],
 
   nitro: {
     prerender: {

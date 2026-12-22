@@ -9,6 +9,8 @@
     "dev": "nuxt dev",
     "build": "nuxt build",
     "generate": "nuxt generate",
+    "generate:pages": "NUXT_APP_BASE_URL=/yinyue/ nuxt generate",
+    "deploy:pages": "bash scripts/deploy-pages.sh",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"
   },

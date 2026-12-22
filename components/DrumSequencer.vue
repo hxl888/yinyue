@@ -1,0 +1,271 @@
+<script setup lang="ts">
+const { hitDrum, bpm, ensureTransport, getTone, metroOn, stopMetronome } = useAudio()
+
+const STEPS = 16
+const TRACKS = [
+  { id: 'kick', label: 'Kick' },
+  { id: 'snare', label: 'Snare' },
+  { id: 'hihat', label: 'Hat' },
+  { id: 'hatOpen', label: 'Open' },
+] as const
+
+type TrackId = (typeof TRACKS)[number]['id']
+
+function emptyGrid(): Record<TrackId, boolean[]> {
+  return {
+    kick: Array(STEPS).fill(false),
+    snare: Array(STEPS).fill(false),
+    hihat: Array(STEPS).fill(false),
+    hatOpen: Array(STEPS).fill(false),
+  }
+}
+
+const PRESETS: Record<string, Record<TrackId, number[]>> = {
+  rock: {
+    kick: [0, 8],
+    snare: [4, 12],
+    hihat: [0, 2, 4, 6, 8, 10, 12, 14],
+    hatOpen: [14],
+  },
+  hiphop: {
+    kick: [0, 7, 10],
+    snare: [4, 12],
+    hihat: [0, 2, 4, 6, 8, 9, 10, 12, 14],
+    hatOpen: [],
+  },
+  disco: {
+    kick: [0, 4, 8, 12],
+    snare: [4, 12],
+    hihat: [2, 6, 10, 14],
+    hatOpen: [6, 14],
+  },
+}
+
+const grid = reactive(emptyGrid())
+const playing = ref(false)
+const step = ref(-1)
+const activePreset = ref<keyof typeof PRESETS | ''>('rock')
+let seqId: number | null = null
+
+function toggleCell(track: TrackId, i: number) {
+  grid[track][i] = !grid[track][i]
+  activePreset.value = ''
+}
+
+function loadPreset(name: keyof typeof PRESETS) {
+  const p = PRESETS[name]
+  for (const t of TRACKS) {
+    grid[t.id] = Array(STEPS).fill(false)
+    for (const i of p[t.id]) grid[t.id][i] = true
+  }
+  activePreset.value = name
+}
+
+function clearGrid() {
+  const g = emptyGrid()
+  for (const t of TRACKS) grid[t.id] = g[t.id]
+  activePreset.value = ''
+}
+
+function start() {
+  const Tone = getTone()
+  if (!Tone || playing.value) return
+  if (metroOn.value) stopMetronome()
+  ensureTransport()
+  Tone.Transport.bpm.value = bpm.value
+  let i = 0
+  seqId = Tone.Transport.scheduleRepeat((time) => {
+    step.value = i
+    for (const t of TRACKS) {
+      if (grid[t.id][i]) {
+        const vel = i % 4 === 0 ? 0.95 : 0.75
+        hitDrum(t.id, vel, time)
+      }
+    }
+    i = (i + 1) % STEPS
+  }, '16n')
+  playing.value = true
+}
+
+function stop() {
+  const Tone = getTone()
+  if (!Tone) return
+  if (seqId != null) {
+    Tone.Transport.clear(seqId)
+    seqId = null
+  }
+  playing.value = false
+  step.value = -1
+}
+
+function toggle() {
+  if (playing.value) stop()
+  else start()
+}
+
+watch(bpm, (v) => {
+  const Tone = getTone()
+  if (Tone) Tone.Transport.bpm.rampTo(v, 0.05)
+})
+
+onBeforeUnmount(() => stop())
+
+// default groove
+loadPreset('rock')
+</script>
+
+<template>
+  <div class="seq">
+    <div class="head">
+      <strong>鼓机音序器</strong>
+      <div class="actions">
+        <button type="button" :class="{ preset: activePreset === 'rock' }" @click="loadPreset('rock')">
+          Rock
+        </button>
+        <button
+          type="button"
+          :class="{ preset: activePreset === 'hiphop' }"
+          @click="loadPreset('hiphop')"
+        >
+          Hip-Hop
+        </button>
+        <button
+          type="button"
+          :class="{ preset: activePreset === 'disco' }"
+          @click="loadPreset('disco')"
+        >
+          Disco
+        </button>
+        <button type="button" class="ghost" @click="clearGrid">清空</button>
+        <button type="button" class="play" :class="{ on: playing }" @click="toggle">
+          {{ playing ? '停止' : '播放循环' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="grid" role="grid" aria-label="16 步鼓机">
+      <div v-for="t in TRACKS" :key="t.id" class="row" role="row">
+        <span class="lab">{{ t.label }}</span>
+        <button
+          v-for="(_, i) in STEPS"
+          :key="i"
+          type="button"
+          class="cell"
+          :class="{ on: grid[t.id][i], now: step === i, beat: i % 4 === 0 }"
+          :aria-label="`${t.label} 步 ${i + 1}`"
+          :aria-pressed="grid[t.id][i]"
+          @click="toggleCell(t.id, i)"
+        />
+      </div>
+    </div>
+    <p class="hint">点格子编排节奏，跟上方 BPM 同步。预设可一键套用常见律动。</p>
+  </div>
+</template>
+
+<style scoped>
+.seq {
+  margin-top: 1.1rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.actions button {
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.actions .ghost {
+  color: var(--muted);
+}
+
+.actions .preset {
+  background: rgba(47, 107, 92, 0.14);
+  border-color: rgba(47, 107, 92, 0.35);
+  color: var(--teal);
+}
+
+.actions .play {
+  background: var(--ink);
+  border-color: transparent;
+  color: #f7faf8;
+}
+
+.actions .play.on {
+  background: var(--teal);
+}
+
+.grid {
+  display: grid;
+  gap: 0.4rem;
+  overflow-x: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 52px repeat(16, minmax(22px, 1fr));
+  gap: 0.28rem;
+  align-items: center;
+  min-width: 520px;
+}
+
+.lab {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.cell {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.55);
+  transition: background 0.1s ease, transform 0.1s ease;
+}
+
+.cell.beat {
+  border-color: rgba(47, 107, 92, 0.35);
+}
+
+.cell.on {
+  background: var(--teal);
+  border-color: transparent;
+}
+
+.cell.now {
+  box-shadow: 0 0 0 2px var(--accent);
+  transform: scale(1.06);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+</style>

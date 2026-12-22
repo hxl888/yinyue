@@ -1,0 +1,18 @@
+---
+description: gitpro 跨项目 UX 总优化——开工前读共享手册；所有优化细节沉淀到 gitpro 根 skill
+alwaysApply: true
+---
+
+# gitpro 共享 UX 优化
+
+**所有**可复用的交互/视觉优化细节，权威来源：
+
+`history/gitpro/.cursor/skills/gitpro-ux-polish/SKILL.md`
+
+（相对本仓：`../.cursor/skills/gitpro-ux-polish/SKILL.md`）
+
+## 必须
+
+- 做 UI / 弹层 / 滚动 / 表单 / 历史 / H5 结果相关改动前，先读并遵守该手册
+- **用户提到的优化都要追加进该手册**（帮助各子项目成长），不要只写在本仓
+- 本仓规则只引用；专题极深 skill 可另建，但须在手册里加索引

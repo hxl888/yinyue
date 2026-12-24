@@ -320,13 +320,43 @@ const rangeLabel = computed(() => {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  height: clamp(180px, 28vw, 260px);
-  border-radius: 16px;
+  height: var(--piano-h);
+  border-radius: 14px;
   overflow: hidden;
   background: linear-gradient(180deg, #1a2420, #0f1613);
   box-shadow: var(--shadow);
   touch-action: none;
   user-select: none;
+}
+
+@media (max-width: 720px) {
+  .board {
+    border-radius: 10px;
+  }
+
+  .oct button,
+  .pedal {
+    padding: 0.28rem 0.55rem;
+    font-size: 0.72rem;
+  }
+
+  .oct span {
+    font-size: 0.72rem;
+    min-width: 4.8rem;
+  }
+
+  .white span {
+    bottom: 0.28rem;
+    font-size: 0.55rem;
+  }
+
+  .now-playing {
+    font-size: 0.72rem;
+  }
+
+  .hint {
+    display: none;
+  }
 }
 
 .white {

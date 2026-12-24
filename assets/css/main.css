@@ -22,16 +22,68 @@
   --font-body: 'Sora', system-ui, sans-serif;
   --max: 1120px;
   --tap: 44px;
+  /* instrument stage — desktop defaults */
+  --piano-h: clamp(160px, 28vw, 260px);
+  --drum-pad: 96px;
+  --drum-kick: 120px;
+  --fret-dot: 28px;
+  --fret-col: 42px;
+  --bass-dot: 34px;
+  --bass-col: 48px;
+}
+
+/* H5 / 窄屏：乐器主视觉整体收矮收密（html.is-h5 由 app.vue 同步） */
+@media (max-width: 720px) {
+  :root,
+  html.is-h5 {
+    --radius: 12px;
+    --tap: 40px;
+    --piano-h: 100px;
+    --drum-pad: 64px;
+    --drum-kick: 72px;
+    /* 吉他/贝斯：H5 靠横滑，品格要大才清晰可点，勿压糊 */
+    --fret-dot: 34px;
+    --fret-col: 44px;
+    --bass-dot: 36px;
+    --bass-col: 46px;
+  }
+
+  .page {
+    width: min(100% - 1rem, var(--max));
+  }
+
+  /* 窄屏禁止整页横滑；乐器内层自己滚 */
+  html.is-h5,
+  html.is-h5 body {
+    overflow-x: clip;
+  }
+}
+
+@media (max-width: 390px) {
+  :root,
+  html.is-h5 {
+    --piano-h: 88px;
+    --drum-pad: 58px;
+    --drum-kick: 66px;
+    --fret-dot: 32px;
+    --fret-col: 42px;
+    --bass-dot: 34px;
+    --bass-col: 44px;
+  }
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  /* H5：禁点按灰块/长方形留痕（部分 WebView 忽略 transparent 关键字） */
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  touch-action: manipulation;
 }
 
 body {
@@ -46,9 +98,16 @@ body {
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   transition: color 0.25s ease, background 0.35s ease;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  touch-action: manipulation;
 }
 
-a {
+a,
+a:link,
+a:visited,
+a:hover,
+a:focus,
+a:active {
   color: inherit;
   text-decoration: none;
 }
@@ -59,6 +118,11 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+}
+
+/* 点按聚焦不留描边；键盘仍用 :focus-visible */
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 button:focus-visible,
@@ -84,7 +148,7 @@ img {
   margin-inline: auto;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 721px) {
   .page {
     width: min(100% - 2rem, var(--max));
   }
@@ -163,110 +227,4 @@ img {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Music skins — also applied via JS vars; attribute covers first paint */
-html[data-skin='night'] {
-  --bg: #121820;
-  --bg-deep: #0c1016;
-  --bg-top: #18202a;
-  --ink: #e8eef4;
-  --ink-soft: #b7c4d0;
-  --muted: #7f8f9e;
-  --line: rgba(232, 238, 244, 0.12);
-  --panel: rgba(28, 36, 46, 0.72);
-  --panel-solid: #1c2430;
-  --accent: #ff7a59;
-  --accent-deep: #e85d3b;
-  --teal: #5ec4a8;
-  --teal-soft: #7dd6bc;
-  --wood: #c49a6c;
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  --header-bg: rgba(18, 24, 32, 0.88);
-  --glow-a: rgba(255, 122, 89, 0.16);
-  --glow-b: rgba(94, 196, 168, 0.14);
-}
-
-html[data-skin='jazz'] {
-  --bg: #f3ebe0;
-  --bg-deep: #e5d5c2;
-  --bg-top: #faf4eb;
-  --ink: #2a1c12;
-  --ink-soft: #5a4332;
-  --muted: #8a705c;
-  --line: rgba(42, 28, 18, 0.12);
-  --panel: rgba(255, 250, 243, 0.7);
-  --panel-solid: #fff8f0;
-  --accent: #c45c26;
-  --accent-deep: #a3481c;
-  --teal: #6b4e2e;
-  --teal-soft: #8a6a42;
-  --wood: #a0672e;
-  --shadow: 0 24px 60px rgba(42, 28, 18, 0.14);
-  --header-bg: rgba(243, 235, 224, 0.88);
-  --glow-a: rgba(212, 160, 23, 0.18);
-  --glow-b: rgba(196, 92, 38, 0.12);
-}
-
-html[data-skin='folk'] {
-  --bg: #eef2ea;
-  --bg-deep: #dce5d4;
-  --bg-top: #f5f7f1;
-  --ink: #1c2418;
-  --ink-soft: #3f4a38;
-  --muted: #6f7a66;
-  --line: rgba(28, 36, 24, 0.12);
-  --panel: rgba(255, 255, 255, 0.58);
-  --panel-solid: #f6f8f3;
-  --accent: #b85c38;
-  --accent-deep: #9a4a2c;
-  --teal: #4a6741;
-  --teal-soft: #6a8a5e;
-  --wood: #9a7348;
-  --shadow: 0 24px 60px rgba(28, 36, 24, 0.12);
-  --header-bg: rgba(238, 242, 234, 0.88);
-  --glow-a: rgba(184, 92, 56, 0.12);
-  --glow-b: rgba(74, 103, 65, 0.14);
-}
-
-html[data-skin='rock'] {
-  --bg: #161214;
-  --bg-deep: #0e0b0c;
-  --bg-top: #1e1618;
-  --ink: #f2e9ea;
-  --ink-soft: #cbb6ba;
-  --muted: #8f7a7e;
-  --line: rgba(242, 233, 234, 0.12);
-  --panel: rgba(32, 24, 28, 0.75);
-  --panel-solid: #22181c;
-  --accent: #e23d3d;
-  --accent-deep: #c22e2e;
-  --teal: #d4a0a8;
-  --teal-soft: #e0b8be;
-  --wood: #b88858;
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  --header-bg: rgba(22, 18, 20, 0.9);
-  --glow-a: rgba(226, 61, 61, 0.18);
-  --glow-b: rgba(180, 80, 100, 0.12);
-}
-
-html[data-skin='sakura'] {
-  --bg: #f7eef2;
-  --bg-deep: #ecdfe6;
-  --bg-top: #fcf6f8;
-  --ink: #2a1820;
-  --ink-soft: #5a3a46;
-  --muted: #8a6874;
-  --line: rgba(42, 24, 32, 0.1);
-  --panel: rgba(255, 255, 255, 0.68);
-  --panel-solid: #fff7fa;
-  --accent: #d4849a;
-  --accent-deep: #b86880;
-  --teal: #6b8f9e;
-  --teal-soft: #84a8b6;
-  --wood: #a87868;
-  --shadow: 0 24px 60px rgba(42, 24, 32, 0.1);
-  --header-bg: rgba(247, 238, 242, 0.88);
-  --glow-a: rgba(212, 132, 154, 0.16);
-  --glow-b: rgba(107, 143, 158, 0.12);
 }

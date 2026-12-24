@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import { useVisitCount } from '~/composables/useVisitCount'
+
+const { siteUv, sitePv, failed, enabled, format } = useVisitCount()
+</script>
+
 <template>
   <div class="shell">
     <AppHeader />
@@ -6,6 +12,15 @@
     </main>
     <footer class="foot">
       <div class="page foot-inner">
+        <p v-if="enabled && !failed" class="visit-stats" aria-label="访问统计">
+          <span
+            >本站访客 <span class="visit-num">{{ format(siteUv) }}</span></span
+          >
+          <span class="visit-sep" aria-hidden="true">·</span>
+          <span
+            >累计访问 <span class="visit-num">{{ format(sitePv) }}</span></span
+          >
+        </p>
         <p>
           <strong>音域 Yinyue</strong>
           · 没有乐器，也能在浏览器里弹一曲。
@@ -46,6 +61,23 @@ main {
   font-size: 0.88rem;
   line-height: 1.55;
   color: var(--ink-soft);
+}
+
+.visit-stats {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.visit-num {
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+  margin-left: 0.12em;
+}
+
+.visit-sep {
+  margin: 0 0.45em;
+  opacity: 0.55;
 }
 
 .muted {

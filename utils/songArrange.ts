@@ -58,13 +58,15 @@ function arrangeGuitarMelody(melody: SongNote[]): SongNote[] {
   }))
 }
 
-/** Bass: low register, thin out fast runs → groove not piano line. */
+/** Bass: low register; keep contour, only thin very fast ornaments. */
 function arrangeBass(melody: SongNote[]): SongNote[] {
   const out: SongNote[] = []
   let carry = 0
   melody.forEach((n, i) => {
     const low = clampOctave(transposeNote(n.note, -12), 1, 3)
-    const keep = i === 0 || n.gap >= 0.4 || i % 2 === 0 || !melody[i + 1]
+    const next = melody[i + 1]
+    // Drop only sub-16th chatter; keep sung rhythm intact
+    const keep = i === 0 || n.gap >= 0.18 || !next || next.gap >= 0.4
     if (keep) {
       out.push({
         note: low,
@@ -104,6 +106,51 @@ export function arrangeForInstrument(song: Song, instrument: InstrumentId): Song
   if (instrument === 'drums') return melody
   // piano — keep written climax, gentle clamp
   return melody.map((n) => ({ ...n, note: clampOctave(n.note, 3, 6) }))
+}
+
+export type DrumHit = { pad: string; at: number; vel: number }
+
+/**
+ * Build a song-length drum groove from melody timing — not pitch→pad chaos.
+ * Kick/snare backbeat + hats follow the tune's pulse; phrase edges get accents.
+ */
+export function drumGrooveFromMelody(melody: SongNote[]): DrumHit[] {
+  if (!melody.length) return []
+  const gaps = melody.map((n) => n.gap)
+  const total = gaps.reduce((s, g) => s + Math.max(0.08, g), 0)
+  const quarters = gaps.filter((g) => g >= 0.22 && g <= 0.55)
+  const beat =
+    quarters.length > 0
+      ? quarters.reduce((a, b) => a + b, 0) / quarters.length
+      : Math.max(0.28, Math.min(0.4, total / Math.max(8, melody.length)))
+  const eighth = beat / 2
+
+  const hits: DrumHit[] = []
+  for (let t = 0, i = 0; t < total - 0.01; t += eighth, i++) {
+    hits.push({
+      pad: 'hihat',
+      at: t,
+      vel: i % 2 === 0 ? 0.62 : 0.48,
+    })
+  }
+  for (let t = 0, i = 0; t < total - 0.01; t += beat, i++) {
+    const slot = i % 4
+    if (slot === 0 || slot === 2) hits.push({ pad: 'kick', at: t, vel: slot === 0 ? 0.92 : 0.82 })
+    if (slot === 1 || slot === 3) hits.push({ pad: 'snare', at: t, vel: 0.86 })
+  }
+
+  let acc = 0
+  melody.forEach((n, i) => {
+    const g = Math.max(0.08, n.gap)
+    const prev = melody[i - 1]
+    if (i === 0) hits.push({ pad: 'crash', at: 0, vel: 0.7 })
+    else if (prev && prev.gap >= 0.85) hits.push({ pad: 'kick', at: acc, vel: 0.88 })
+    if (g >= 1.0) hits.push({ pad: 'tom2', at: acc + g * 0.45, vel: 0.72 })
+    acc += g
+  })
+
+  hits.sort((a, b) => a.at - b.at || a.pad.localeCompare(b.pad))
+  return hits
 }
 
 export function chordCycleForSong(song: Song): string[] {

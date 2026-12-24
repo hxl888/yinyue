@@ -216,4 +216,41 @@ onBeforeUnmount(() => {
   font-size: 0.88rem;
   line-height: 1.55;
 }
+
+@media (max-width: 720px) {
+  .wrap {
+    gap: 0.45rem;
+  }
+
+  .scales button {
+    padding: 0.26rem 0.55rem;
+    font-size: 0.72rem;
+  }
+
+  .strings {
+    gap: 0.4rem;
+    padding: 0.5rem 0.65rem 0.6rem;
+    border-radius: 10px;
+  }
+
+  .strings em {
+    top: -0.55rem;
+    font-size: 0.55rem;
+  }
+
+  .keys {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 0.28rem;
+  }
+
+  .key {
+    padding: 0.45rem 0.2rem;
+    border-radius: 8px;
+    font-size: 0.76rem;
+  }
+
+  .hint {
+    display: none;
+  }
+}
 </style>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { SONGS, type Song } from '~/utils/songs'
 import { expressMelody } from '~/utils/songExpress'
-import { arrangeForInstrument } from '~/utils/songArrange'
+import { arrangeForInstrument, drumGrooveFromMelody } from '~/utils/songArrange'
 import type { InstrumentId } from '~/utils/samples'
+import { useAudio } from '~/composables/useAudio'
 
 const props = defineProps<{
   instrument: InstrumentId
@@ -56,22 +57,19 @@ async function playSong(song: Song) {
 
   try {
     if (props.instrument === 'drums') {
+      const hits = drumGrooveFromMelody(song.melody)
       const wall0 = performance.now()
-      let acc = 0
-      for (const ev of melody) {
+      let i = 0
+      while (i < hits.length) {
         if (token !== playToken) return
-        const abs = noteHeight(ev.note)
-        const vel = ev.vel
-        if (abs <= 36) hitDrum('kick', vel)
-        else if (abs <= 43) hitDrum('snare', vel * 0.95)
-        else if (abs <= 48) hitDrum('tom1', vel * 0.9)
-        else if (abs <= 52) hitDrum('tom2', vel * 0.88)
-        else if (abs <= 55) hitDrum('tom3', vel * 0.86)
-        else if (abs <= 60) hitDrum('hihat', vel * 0.75)
-        else if (abs <= 64) hitDrum('ride', vel * 0.7)
-        else hitDrum('crash', vel * 0.65)
-        acc += ev.gap
-        await sleepUntil(wall0 + acc * 1000, token)
+        const at = hits[i].at
+        await sleepUntil(wall0 + at * 1000, token)
+        if (token !== playToken) return
+        // Fire same-time hits together so kick+hat stay locked
+        while (i < hits.length && Math.abs(hits[i].at - at) < 0.012) {
+          hitDrum(hits[i].pad, hits[i].vel)
+          i++
+        }
       }
       return
     }
@@ -87,15 +85,6 @@ async function playSong(song: Song) {
   } finally {
     if (token === playToken) playing.value = false
   }
-}
-
-function noteHeight(note: string): number {
-  const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-  const match = note.match(/^([A-G]#?)(-?\d+)$/)
-  if (!match) return 48
-  const idx = names.indexOf(match[1])
-  if (idx < 0) return 48
-  return Number(match[2]) * 12 + idx
 }
 
 async function togglePlay() {
@@ -477,7 +466,7 @@ watch(
 </style>
 
 <style>
-/* Teleported menu — unscoped, follows skin vars */
+/* Teleported menu — unscoped, follows theme CSS vars */
 .menu {
   position: fixed;
   z-index: 90;

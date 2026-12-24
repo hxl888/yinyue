@@ -50,6 +50,12 @@ const violin = shallowRef<ToneType.Sampler | null>(null)
 const drums = shallowRef<ToneType.Players | null>(null)
 const activeDrumKit = ref<DrumKitId>('acoustic')
 
+/** Prevent unlock + auto-ensure from racing two Samplers for the same kit. */
+let startInflight: Promise<void> | null = null
+const melodicInflight: Partial<Record<Melodic, Promise<void>>> = {}
+let drumInflight: Promise<void> | null = null
+let busInflight: Promise<void> | null = null
+
 const MELODIC_SPEC: Record<
   Melodic,
   { dir: string; urls: Record<string, string>; release: number; wet: boolean }
@@ -57,8 +63,8 @@ const MELODIC_SPEC: Record<
   // Longer release so demo melodies don't get chopped between notes
   piano: { dir: 'piano', urls: PIANO_URLS, release: 2.2, wet: true },
   guitar: { dir: 'guitar-acoustic', urls: GUITAR_URLS, release: 0.7, wet: false },
-  bass: { dir: 'bass-electric', urls: BASS_URLS, release: 0.7, wet: false },
-  violin: { dir: 'violin', urls: VIOLIN_URLS, release: 2.4, wet: true },
+  bass: { dir: 'bass-electric', urls: BASS_URLS, release: 1.15, wet: false },
+  violin: { dir: 'violin', urls: VIOLIN_URLS, release: 2.8, wet: true },
 }
 
 const refs: Record<Melodic, typeof piano> = { piano, guitar, bass, violin }
@@ -106,56 +112,68 @@ async function ensureTone() {
 }
 
 async function ensureBus(T: ToneModule) {
-  if (!masterGain) {
-    masterGain = new T.Gain(masterVolume.value).toDestination()
+  if (masterGain && reverb && metroSynth) return
+  if (busInflight) {
+    await busInflight
+    return
   }
-  if (!recorder) {
-    recorder = new T.Recorder()
-    masterGain.connect(recorder)
-  }
-  if (!reverb) {
-    reverb = new T.Reverb({ decay: 2.4, wet: 0.18 })
-    await reverb.generate()
-    reverb.connect(masterGain)
-  }
-  if (!crashSynth) {
-    crashSynth = new T.MetalSynth({
-      envelope: { attack: 0.001, decay: 1.6, release: 0.3 },
-      harmonicity: 5.1,
-      modulationIndex: 40,
-      resonance: 3500,
-      octaves: 1.4,
-    })
-    crashSynth.volume.value = -14
-    crashSynth.connect(masterGain)
-  }
-  if (!rideSynth) {
-    rideSynth = new T.MetalSynth({
-      envelope: { attack: 0.001, decay: 0.7, release: 0.25 },
-      harmonicity: 4.2,
-      modulationIndex: 18,
-      resonance: 2800,
-      octaves: 0.9,
-    })
-    rideSynth.volume.value = -16
-    rideSynth.connect(masterGain)
-  }
-  if (!openHatSynth) {
-    openHatSynth = new T.NoiseSynth({
-      noise: { type: 'white' },
-      envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.08 },
-    })
-    openHatSynth.volume.value = -12
-    openHatSynth.connect(masterGain)
-  }
-  if (!metroSynth) {
-    metroSynth = new T.MembraneSynth({
-      pitchDecay: 0.008,
-      octaves: 2,
-      envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.04 },
-    })
-    metroSynth.volume.value = -8
-    metroSynth.connect(masterGain)
+  busInflight = (async () => {
+    if (!masterGain) {
+      masterGain = new T.Gain(masterVolume.value).toDestination()
+    }
+    if (!recorder) {
+      recorder = new T.Recorder()
+      masterGain.connect(recorder)
+    }
+    if (!reverb) {
+      reverb = new T.Reverb({ decay: 2.4, wet: 0.18 })
+      await reverb.generate()
+      reverb.connect(masterGain)
+    }
+    if (!crashSynth) {
+      crashSynth = new T.MetalSynth({
+        envelope: { attack: 0.001, decay: 1.6, release: 0.3 },
+        harmonicity: 5.1,
+        modulationIndex: 40,
+        resonance: 3500,
+        octaves: 1.4,
+      })
+      crashSynth.volume.value = -14
+      crashSynth.connect(masterGain)
+    }
+    if (!rideSynth) {
+      rideSynth = new T.MetalSynth({
+        envelope: { attack: 0.001, decay: 0.7, release: 0.25 },
+        harmonicity: 4.2,
+        modulationIndex: 18,
+        resonance: 2800,
+        octaves: 0.9,
+      })
+      rideSynth.volume.value = -16
+      rideSynth.connect(masterGain)
+    }
+    if (!openHatSynth) {
+      openHatSynth = new T.NoiseSynth({
+        noise: { type: 'white' },
+        envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.08 },
+      })
+      openHatSynth.volume.value = -12
+      openHatSynth.connect(masterGain)
+    }
+    if (!metroSynth) {
+      metroSynth = new T.MembraneSynth({
+        pitchDecay: 0.008,
+        octaves: 2,
+        envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.04 },
+      })
+      metroSynth.volume.value = -8
+      metroSynth.connect(masterGain)
+    }
+  })()
+  try {
+    await busInflight
+  } finally {
+    busInflight = null
   }
 }
 
@@ -165,9 +183,16 @@ function clampVel(v: number) {
 
 export function useAudio() {
   async function start(instrument?: Melodic | 'drums') {
+    if (startInflight) {
+      await startInflight
+      if (instrument && instrument !== 'drums') await ensureMelodic(instrument)
+      else if (instrument === 'drums' && !drums.value) await loadDrumKit(activeDrumKit.value)
+      return
+    }
+
     loading.value = true
     error.value = null
-    try {
+    startInflight = (async () => {
       const T = await ensureTone()
       await T.start()
       started.value = true
@@ -184,14 +209,19 @@ export function useAudio() {
       }
 
       ready.value = true
+    })()
+
+    try {
+      await startInflight
     } catch (e) {
       console.error(e)
       const msg = e instanceof Error ? e.message : String(e)
       error.value = msg.includes('超时')
-        ? '音色加载超时，请刷新后重试。'
-        : '音色加载失败，请刷新页面后重试。'
+        ? '音色加载超时，请检查网络后重试。'
+        : '音色加载失败，请检查网络后重试。'
       throw e
     } finally {
+      startInflight = null
       loading.value = false
     }
   }
@@ -201,35 +231,75 @@ export function useAudio() {
       loaded.value = { ...loaded.value, [name]: true }
       return
     }
-    const T = await ensureTone()
-    await ensureBus(T)
-    const spec = MELODIC_SPEC[name]
-    const s = await loadSampler(T, spec.dir, spec.urls, spec.release)
-    s.connect(spec.wet ? reverb! : masterGain!)
-    refs[name].value = s
-    loaded.value = { ...loaded.value, [name]: true }
+    if (melodicInflight[name]) {
+      await melodicInflight[name]
+      return
+    }
+    melodicInflight[name] = (async () => {
+      const T = await ensureTone()
+      await ensureBus(T)
+      if (refs[name].value) return
+      const spec = MELODIC_SPEC[name]
+      const s = await loadSampler(T, spec.dir, spec.urls, spec.release)
+      s.connect(spec.wet ? reverb! : masterGain!)
+      refs[name].value = s
+      loaded.value = { ...loaded.value, [name]: true }
+    })()
+    try {
+      await melodicInflight[name]
+    } finally {
+      delete melodicInflight[name]
+    }
   }
 
   async function loadDrumKit(kit: DrumKitId) {
-    const T = await ensureTone()
-    await ensureBus(T)
-    const def = DRUM_KITS[kit]
-    const urls: Record<string, string> = {}
-    for (const [name, file] of Object.entries(def.pads)) {
-      urls[name] = `${DRUM_BASE}${def.path}${file}`
+    if (drums.value && activeDrumKit.value === kit) {
+      loaded.value = { ...loaded.value, drums: true }
+      return
     }
-    const players = new T.Players({
-      urls,
-      onerror: (e) => {
-        console.error('drum load error', e)
-      },
-    })
-    await T.loaded()
-    players.connect(masterGain!)
-    drums.value?.dispose()
-    drums.value = players
-    activeDrumKit.value = kit
-    loaded.value = { ...loaded.value, drums: true }
+    if (drumInflight) {
+      await drumInflight
+      if (drums.value && activeDrumKit.value === kit) return
+    }
+    drumInflight = (async () => {
+      const T = await ensureTone()
+      await ensureBus(T)
+      const def = DRUM_KITS[kit]
+      const urls: Record<string, string> = {}
+      for (const [pad, file] of Object.entries(def.pads)) {
+        urls[pad] = `${DRUM_BASE}${def.path}${file}`
+      }
+      let failed: unknown = null
+      const players = new T.Players({
+        urls,
+        onerror: (e) => {
+          failed = e
+          console.error('drum load error', e)
+        },
+      })
+      const timer = window.setTimeout(() => {
+        failed = failed ?? new Error(`加载超时：drums/${kit}`)
+      }, 45000)
+      try {
+        await T.loaded()
+      } finally {
+        window.clearTimeout(timer)
+      }
+      if (failed) {
+        players.dispose()
+        throw failed instanceof Error ? failed : new Error(`采样加载失败：drums/${kit}`)
+      }
+      players.connect(masterGain!)
+      drums.value?.dispose()
+      drums.value = players
+      activeDrumKit.value = kit
+      loaded.value = { ...loaded.value, drums: true }
+    })()
+    try {
+      await drumInflight
+    } finally {
+      drumInflight = null
+    }
   }
 
   function setMasterVolume(v: number) {
@@ -376,7 +446,7 @@ export function useAudio() {
     if (T.Transport.state !== 'started') {
       T.Transport.start()
     }
-    const t0 = T.Transport.seconds + 0.08
+    const t0 = T.Transport.seconds + 0.06
     let cursor = 0
     demoSchedIds = []
     for (const ev of events) {
@@ -384,9 +454,9 @@ export function useAudio() {
         stopDemoSynth()
         return 0
       }
-      const gap = Math.max(0.12, ev.gap)
-      // Light overlap — connected, but not a slow held-note crawl
-      const dur = Math.max(0.14, gap * 0.92 + 0.06)
+      // Honor expressMelody timing — do not re-quantize gaps/durs here
+      const gap = Math.max(0.08, ev.gap)
+      const dur = Math.max(0.1, ev.dur ?? gap * 1.05)
       const note = ev.note
       const vel = clampVel(ev.vel)
       const when = t0 + cursor

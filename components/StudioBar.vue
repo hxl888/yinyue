@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAudio } from '~/composables/useAudio'
+
 const {
   masterVolume,
   setMasterVolume,

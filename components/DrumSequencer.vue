@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { useAudio } from '~/composables/useAudio'
+
 const { hitDrum, bpm, ensureTransport, getTone, metroOn, stopMetronome } = useAudio()
 
 const STEPS = 16
 const TRACKS = [
-  { id: 'kick', label: 'Kick' },
-  { id: 'snare', label: 'Snare' },
-  { id: 'hihat', label: 'Hat' },
-  { id: 'hatOpen', label: 'Open' },
+  { id: 'kick', label: '底鼓' },
+  { id: 'snare', label: '军鼓' },
+  { id: 'hihat', label: '踩镲' },
+  { id: 'hatOpen', label: '开镲' },
 ] as const
 
 type TrackId = (typeof TRACKS)[number]['id']
@@ -117,28 +119,28 @@ loadPreset('rock')
 <template>
   <div class="seq">
     <div class="head">
-      <strong>鼓机音序器</strong>
+      <strong>鼓机</strong>
       <div class="actions">
         <button type="button" :class="{ preset: activePreset === 'rock' }" @click="loadPreset('rock')">
-          Rock
+          摇滚
         </button>
         <button
           type="button"
           :class="{ preset: activePreset === 'hiphop' }"
           @click="loadPreset('hiphop')"
         >
-          Hip-Hop
+          嘻哈
         </button>
         <button
           type="button"
           :class="{ preset: activePreset === 'disco' }"
           @click="loadPreset('disco')"
         >
-          Disco
+          迪斯科
         </button>
         <button type="button" class="ghost" @click="clearGrid">清空</button>
         <button type="button" class="play" :class="{ on: playing }" @click="toggle">
-          {{ playing ? '停止' : '播放循环' }}
+          {{ playing ? '停止' : '播放' }}
         </button>
       </div>
     </div>
@@ -158,19 +160,20 @@ loadPreset('rock')
         />
       </div>
     </div>
-    <p class="hint">点格子编排节奏，跟上方 BPM 同步。预设可一键套用常见律动。</p>
+    <p class="hint">点格子编排；跟工作室 BPM 同步。可先套预设再改。</p>
   </div>
 </template>
 
 <style scoped>
 .seq {
-  margin-top: 1.1rem;
-  padding: 1rem;
+  margin-top: 0.85rem;
+  padding: 0.9rem;
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.42);
+  background: var(--panel-solid);
   border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(20, 32, 24, 0.06);
   display: grid;
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 
 .head {
@@ -267,5 +270,50 @@ loadPreset('rock')
   margin: 0;
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .seq {
+    margin-top: 0.45rem;
+    padding: 0.6rem 0.55rem;
+    gap: 0.45rem;
+    border-radius: 12px;
+  }
+
+  .head {
+    gap: 0.4rem;
+  }
+
+  .head strong {
+    font-size: 0.95rem;
+  }
+
+  .actions {
+    gap: 0.28rem;
+  }
+
+  .actions button {
+    padding: 0.28rem 0.55rem;
+    min-height: 1.85rem;
+    font-size: 0.72rem;
+  }
+
+  .row {
+    grid-template-columns: 2.2rem repeat(16, minmax(16px, 1fr));
+    gap: 0.16rem;
+    min-width: 380px;
+  }
+
+  .lab {
+    font-size: 0.66rem;
+  }
+
+  .cell {
+    border-radius: 4px;
+  }
+
+  .hint {
+    display: none;
+  }
 }
 </style>

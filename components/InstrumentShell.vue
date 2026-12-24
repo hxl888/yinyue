@@ -38,7 +38,6 @@ provide('openInstrumentTips', openTips)
         <div class="stage">
           <slot />
         </div>
-        <InstrumentSwitcher :current="instrument" />
       </AudioGate>
       <template #fallback>
         <div class="fallback">正在准备演奏台…</div>
@@ -83,7 +82,7 @@ provide('openInstrumentTips', openTips)
 h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.45rem, 4vw, 2.45rem);
+  font-size: clamp(1.2rem, 3.6vw, 2.45rem);
   letter-spacing: -0.02em;
 }
 
@@ -110,40 +109,40 @@ h1 {
   font-size: 0.9rem;
 }
 
-@media (max-width: 719px) {
-  .summary {
-    display: none;
-  }
-}
-
-.stage {
-  margin-top: 0.25rem;
-}
-
-.fallback {
-  min-height: 40vh;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
-
-@media (min-width: 720px) {
+@media (max-width: 720px) {
   .instrument {
-    padding: 1.4rem 0 2.75rem;
+    padding: 0.25rem 0 1rem;
   }
 
   .intro {
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.2rem;
   }
 
   .eyebrow {
-    font-size: 0.72rem;
+    font-size: 0.58rem;
+    margin-bottom: 0.08rem;
+  }
+
+  h1 {
+    font-size: 1.15rem;
   }
 
   .tips-btn {
-    padding: 0.35rem 0.8rem;
-    min-height: 2rem;
-    font-size: 0.8rem;
+    padding: 0.18rem 0.48rem;
+    min-height: 1.55rem;
+    font-size: 0.68rem;
+  }
+
+  .summary {
+    display: none;
+  }
+
+  .stage {
+    margin-top: 0.1rem;
+  }
+
+  .fallback {
+    min-height: 22vh;
   }
 }
 </style>

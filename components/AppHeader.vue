@@ -15,29 +15,26 @@ watch(() => route.path, () => nextTick(scrollActiveNav))
 <template>
   <header class="header">
     <div class="page bar">
-      <NuxtLink to="/" class="brand" aria-label="Yinyue 首页">
-        <span class="mark" aria-hidden="true" />
-        <span class="word">
-          <span class="cn">音域</span>
-          <span class="en">Yinyue</span>
-        </span>
-      </NuxtLink>
-
-      <div class="tools">
-        <ClientOnly>
-          <SkinPicker />
-        </ClientOnly>
-        <nav class="nav" aria-label="乐器导航">
-          <NuxtLink
-            v-for="item in INSTRUMENTS"
-            :key="item.id"
-            :to="item.path"
-            :class="{ on: route.path === item.path }"
-          >
-            {{ item.short }}
-          </NuxtLink>
-        </nav>
+      <div class="top">
+        <NuxtLink to="/" class="brand" aria-label="Yinyue 首页">
+          <span class="mark" aria-hidden="true" />
+          <span class="word">
+            <span class="cn">音域</span>
+            <span class="en">Yinyue</span>
+          </span>
+        </NuxtLink>
       </div>
+
+      <nav class="nav" aria-label="乐器导航">
+        <NuxtLink
+          v-for="item in INSTRUMENTS"
+          :key="item.id"
+          :to="item.path"
+          :class="{ on: route.path === item.path }"
+        >
+          {{ item.short }}
+        </NuxtLink>
+      </nav>
     </div>
   </header>
 </template>
@@ -55,23 +52,31 @@ watch(() => route.path, () => nextTick(scrollActiveNav))
 
 .bar {
   display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.top {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  min-height: 3.75rem;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .mark {
-  width: 1.65rem;
-  height: 1.65rem;
-  border-radius: 0.5rem;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 0.45rem;
   background: linear-gradient(135deg, var(--accent), #f0a070 55%, var(--teal));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
@@ -85,35 +90,26 @@ watch(() => route.path, () => nextTick(scrollActiveNav))
 .cn {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: 0.04em;
 }
 
 .en {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.tools {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.45rem;
-  min-width: 0;
-  flex: 1;
-}
-
 .nav {
   display: flex;
-  gap: 0.25rem;
-  justify-content: flex-end;
+  gap: 0.28rem;
+  width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent);
-  min-width: 0;
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent);
+  padding-bottom: 0.1rem;
 }
 
 .nav::-webkit-scrollbar {
@@ -122,12 +118,12 @@ watch(() => route.path, () => nextTick(scrollActiveNav))
 
 .nav a {
   flex: 0 0 auto;
-  padding: 0.42rem 0.72rem;
+  padding: 0.38rem 0.7rem;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--ink-soft);
   transition: background 0.2s ease, color 0.2s ease;
-  min-height: 2.2rem;
+  min-height: 2.1rem;
   display: inline-flex;
   align-items: center;
 }
@@ -140,5 +136,56 @@ watch(() => route.path, () => nextTick(scrollActiveNav))
 .nav a.on {
   background: var(--ink);
   color: #f4f7f9;
+}
+
+@media (min-width: 720px) {
+  .bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    min-height: 3.75rem;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .top {
+    flex-shrink: 0;
+    gap: 0.85rem;
+  }
+
+  .mark {
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 0.5rem;
+  }
+
+  .cn {
+    font-size: 1.05rem;
+  }
+
+  .en {
+    font-size: 0.62rem;
+  }
+
+  .nav {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent);
+  }
+
+  .nav a {
+    padding: 0.42rem 0.72rem;
+    font-size: 0.84rem;
+    min-height: 2.2rem;
+  }
+}
+
+@media (max-width: 419px) {
+  .en {
+    display: none;
+  }
 }
 </style>

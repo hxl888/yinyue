@@ -6,7 +6,7 @@ const openTips = inject<(() => void) | undefined>('openInstrumentTips', undefine
 
 const copy: Record<string, string> = {
   piano: '点「曲目」选歌 → 播放；听完再自己按键。',
-  drums: '曲目选歌可听鼓点伴奏；或敲 Space + D 自己打。',
+  drums: '曲目选歌可听鼓点伴奏；或直接点鼓面自己打。',
   guitar: '上方曲目听旋律；下方「和弦进行」练扫弦。',
   bass: '曲目选歌用贝斯听旋律；或点 Root–5th 短句。',
   violin: '曲目选歌播放；再按住音位像运弓跟弹。',

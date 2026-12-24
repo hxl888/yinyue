@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAudio } from '~/composables/useAudio'
+
 const props = defineProps<{
   instrument?: 'piano' | 'guitar' | 'bass' | 'violin' | 'drums'
 }>()
@@ -39,6 +41,8 @@ async function unlock() {
 
 async function ensureCurrent() {
   if (!started.value || !props.instrument || instrumentReady.value) return
+  // 已失败时等用户点「重试」，避免 watch 与 unlock 并发把采样打挂
+  if (error.value || loading.value || unlocking.value) return
   autoLoading.value = true
   try {
     await start(props.instrument)
@@ -48,7 +52,7 @@ async function ensureCurrent() {
 }
 
 watch(
-  () => [started.value, props.instrument, instrumentReady.value] as const,
+  () => [started.value, props.instrument, instrumentReady.value, error.value] as const,
   () => {
     void ensureCurrent()
   },
@@ -100,6 +104,43 @@ watch(
   min-height: 48vh;
   padding: 1.5rem 0;
   animation: rise 0.6s ease both;
+}
+
+@media (max-width: 719px) {
+  .gate {
+    min-height: auto;
+    padding: 0.55rem 0 0.85rem;
+    place-items: stretch center;
+  }
+
+  .card {
+    width: 100%;
+    padding: 0.9rem 0.85rem;
+    border-radius: 12px;
+  }
+
+  h2 {
+    font-size: 1.15rem;
+  }
+
+  .desc {
+    margin: 0.4rem 0 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .cta {
+    min-width: 0;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  .hint,
+  .err {
+    font-size: 0.74rem;
+  }
 }
 
 .card {

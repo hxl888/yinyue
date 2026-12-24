@@ -37,12 +37,6 @@ export default defineNuxtConfig({
           href: 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Sora:wght@400;500;600&display=swap',
         },
       ],
-      script: [
-        {
-          // Apply saved skin before paint to avoid flash
-          children: `(function(){try{var k='yinyue-skin',id=localStorage.getItem(k);if(!id)return;document.documentElement.setAttribute('data-skin',id);}catch(e){}})();`,
-        },
-      ],
     },
   },
 

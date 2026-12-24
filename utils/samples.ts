@@ -1,6 +1,9 @@
-/** Sparse multi-samples served from /public/samples (respects Nuxt baseURL for Pages). */
-const BASE = import.meta.env.BASE_URL || '/'
-export const SAMPLE_BASE = `${BASE}samples/`
+/**
+ * Sparse multi-samples from /public/samples.
+ * Use page-relative paths — never import.meta.env.BASE_URL (Vite/Nuxt dev sets it to /_nuxt/,
+ * which 404s public files). From /piano or /yinyue/piano, "samples/…" resolves correctly.
+ */
+export const SAMPLE_BASE = 'samples/'
 
 export const PIANO_URLS: Record<string, string> = {
   C2: 'C2.mp3',
@@ -66,7 +69,7 @@ export const VIOLIN_URLS: Record<string, string> = {
   C6: 'C6.mp3',
 }
 
-export const DRUM_BASE = `${BASE}samples/drums/`
+export const DRUM_BASE = 'samples/drums/'
 
 export const DRUM_KITS = {
   acoustic: {

@@ -119,8 +119,11 @@ function playRiff(notes: string[]) {
 
 .neck-wrap {
   display: grid;
-  grid-template-columns: 28px 1fr;
+  grid-template-columns: 28px minmax(0, 1fr);
   gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .string-labels {
@@ -136,20 +139,61 @@ function playRiff(notes: string[]) {
 
 .neck {
   display: grid;
-  grid-template-columns: repeat(13, minmax(0, 1fr));
+  grid-template-columns: repeat(13, var(--bass-col));
   gap: 0;
   padding: 1.2rem 0.8rem 1.5rem;
   border-radius: var(--radius);
   background: linear-gradient(100deg, #1a2a36, #243f52 40%, #1c3344);
   box-shadow: var(--shadow);
   overflow-x: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
+  min-width: 0;
 }
 
 @media (max-width: 720px) {
+  .neck-wrap {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+
+  .string-labels {
+    padding: 0.85rem 0 1.1rem;
+    font-size: 0.72rem;
+  }
+
   .neck {
-    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent);
+    padding: 0.9rem 0.55rem 1.2rem;
+    border-radius: 12px;
+    mask-image: none;
+  }
+
+  .fret-col {
+    width: var(--bass-col);
+    min-width: var(--bass-col);
+    gap: 0.4rem;
+    padding: 0.15rem 0.12rem;
+  }
+
+  .dot {
+    height: var(--bass-dot);
+    min-height: var(--bass-dot);
+  }
+
+  .marker {
+    bottom: -1rem;
+    font-size: 0.65rem;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .riffs button {
+    padding: 0.32rem 0.65rem;
+    font-size: 0.78rem;
   }
 }
 
@@ -160,27 +204,16 @@ function playRiff(notes: string[]) {
   gap: 0.55rem;
   padding: 0.2rem 0.2rem;
   border-right: 1px solid rgba(180, 210, 230, 0.25);
-  min-width: 48px;
+  min-width: var(--bass-col);
 }
 
 .dot {
-  height: 34px;
-  min-height: 34px;
+  height: var(--bass-dot);
+  min-height: var(--bass-dot);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
   touch-action: manipulation;
-}
-
-@media (max-width: 720px) {
-  .dot {
-    height: 40px;
-    min-height: 40px;
-  }
-
-  .fret-col {
-    min-width: 52px;
-  }
 }
 
 .dot.on {

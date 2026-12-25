@@ -1,0 +1,1 @@
+import{m as u}from"./DR2_Z_5r.js";const s=u(""),e=u(!1);let t=null;function r(){function o(a,l=2400){s.value=a,e.value=!0,t&&clearTimeout(t),t=setTimeout(()=>{e.value=!1},l)}return{message:s,visible:e,show:o}}export{r as u};

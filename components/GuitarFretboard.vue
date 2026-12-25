@@ -290,14 +290,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="board" :class="{ 'is-h5': isH5 }">
     <!-- H5：点和弦就响 → 开指板；扫弦方向/Capo 放弹层，少抢主路径 -->
-    <div class="chords">
+    <div class="chords" role="group" aria-label="常用和弦，再点可取消">
       <span class="label">{{ isH5 ? '点和弦出声' : '常用和弦' }}</span>
       <button
         v-for="c in CHORDS"
         :key="c.name"
         type="button"
         :class="{ on: activeChord?.name === c.name }"
-        :title="c.tip"
+        :title="activeChord?.name === c.name ? '再点取消' : c.tip"
         :aria-pressed="activeChord?.name === c.name"
         @click="tapChord(c)"
       >
@@ -416,13 +416,14 @@ onBeforeUnmount(() => {
             </div>
           </header>
 
-          <div class="fret-chords" role="group" aria-label="快速和弦">
+          <div class="fret-chords" role="group" aria-label="快速和弦，再点可取消">
             <button
               v-for="c in CHORDS"
               :key="`sheet-${c.name}`"
               type="button"
               :class="{ on: activeChord?.name === c.name }"
               :aria-pressed="activeChord?.name === c.name"
+              :title="activeChord?.name === c.name ? '再点取消' : c.tip"
               @click="tapChord(c)"
             >
               {{ c.name }}
@@ -449,6 +450,14 @@ onBeforeUnmount(() => {
               </span>
             </div>
             <div class="neck fit real" role="group" aria-label="吉他指板，横滑扫弦">
+              <div class="string-wires" aria-hidden="true">
+                <i
+                  v-for="(s, wi) in SHEET_STRINGS"
+                  :key="'gw-' + s.num"
+                  class="wire"
+                  :style="{ '--thick': `${1.45 + wi * 0.32}px` }"
+                />
+              </div>
               <div
                 v-for="fret in sheetFrets"
                 :key="'sf-' + fret"
@@ -1014,29 +1023,51 @@ onBeforeUnmount(() => {
   padding: 0.4rem 0.4rem 0.5rem;
   box-sizing: border-box;
   border-radius: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 228, 0.4),
+    inset 0 -10px 18px rgba(50, 26, 10, 0.12),
+    0 10px 22px rgba(55, 30, 12, 0.16);
   background:
-    linear-gradient(90deg, rgba(40, 22, 12, 0.18), transparent 8%, transparent 92%, rgba(40, 22, 12, 0.18)),
-    linear-gradient(180deg, #6e4228 0%, #a06a3d 28%, #c48952 58%, #8b5e3c 100%);
+    repeating-linear-gradient(
+      96deg,
+      transparent 0 10px,
+      rgba(45, 24, 10, 0.05) 10px 11px,
+      transparent 11px 21px,
+      rgba(255, 236, 205, 0.045) 21px 22px
+    ),
+    linear-gradient(90deg, rgba(50, 26, 12, 0.16), transparent 11%, transparent 89%, rgba(50, 26, 12, 0.16)),
+    linear-gradient(180deg, #7d4c2c 0%, #a86e42 30%, #c28a52 58%, #8e5634 100%);
   grid-template-columns: unset;
 }
 
-/* 细弦线：像真琴弦，圆点别撑满 */
-.neck.fit.real::before {
-  content: '';
+/* 连续金属弦：对齐每弦列中心，细→粗 */
+.string-wires {
   position: absolute;
-  inset: 0.4rem 0.4rem 0.5rem calc(1.55rem + 0.4rem);
+  z-index: 0;
+  inset: 0.35rem 0.4rem 0.45rem calc(1.55rem + 0.4rem);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   pointer-events: none;
-  background: repeating-linear-gradient(
+}
+
+.string-wires .wire {
+  display: block;
+  width: var(--thick, 1.8px);
+  height: 100%;
+  justify-self: center;
+  border-radius: 999px;
+  background: linear-gradient(
     90deg,
-    transparent 0,
-    transparent calc(16.666% - 0.5px),
-    rgba(255, 236, 200, 0.35) calc(16.666% - 0.5px),
-    rgba(255, 236, 200, 0.35) calc(16.666% + 0.5px),
-    transparent calc(16.666% + 0.5px),
-    transparent 16.666%
+    #4a433c 0%,
+    #b8b0a4 26%,
+    #f4efe6 48%,
+    #aea698 70%,
+    #3f3832 100%
   );
-  opacity: 0.55;
+  box-shadow:
+    0 0 0.5px rgba(20, 12, 6, 0.45),
+    0.6px 0 1px rgba(255, 250, 240, 0.35);
+  opacity: 1;
 }
 
 .fret-row {
@@ -1047,19 +1078,21 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 1.55rem repeat(6, minmax(0, 1fr));
   place-items: center;
-  border-bottom: 1.5px solid rgba(240, 220, 180, 0.5);
+  border-bottom: 1px solid rgba(255, 245, 225, 0.2);
+  box-shadow: 0 1px 0 rgba(40, 22, 10, 0.06);
   touch-action: none;
   cursor: grab;
 }
 
 .fret-row:last-child {
   border-bottom: none;
+  box-shadow: none;
 }
 
 .fret-row.open {
-  background: linear-gradient(180deg, rgba(242, 232, 213, 0.28), transparent 85%);
-  border-bottom-width: 3px;
-  border-bottom-color: rgba(250, 240, 220, 0.85);
+  background: linear-gradient(180deg, rgba(255, 248, 232, 0.34), transparent 88%);
+  border-bottom: 3.5px solid rgba(248, 240, 220, 0.95);
+  box-shadow: 0 2px 0 rgba(70, 40, 18, 0.18);
 }
 
 .fret-row.capo {
@@ -1078,40 +1111,48 @@ onBeforeUnmount(() => {
   text-shadow: 0 1px 1px rgba(40, 20, 8, 0.35);
 }
 
-/* 指位点适中：不像大椭圆，也不至于看不见 */
+/* 默认只露弦；按下/和弦才显柔和指位，避免圆点突兀 */
 .neck.fit.real .dot {
-  width: 1.05rem;
-  height: 1.05rem;
-  min-height: 1.05rem;
-  max-width: 1.05rem;
-  max-height: 1.05rem;
+  width: 0.72rem;
+  height: 0.72rem;
+  min-height: 0.72rem;
+  max-width: 0.72rem;
+  max-height: 0.72rem;
   aspect-ratio: 1;
   justify-self: center;
   align-self: center;
   border-radius: 999px;
-  background: rgba(20, 12, 8, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(255, 245, 230, 0.28);
+  background: transparent;
+  box-shadow: none;
   touch-action: none;
   pointer-events: none;
 }
 
 .neck.fit.real .dot.on {
-  background: #fff3df;
-  box-shadow: 0 0 0 2px rgba(255, 230, 180, 0.55);
-  transform: scale(1.12);
+  width: 0.85rem;
+  height: 0.85rem;
+  max-width: 0.85rem;
+  max-height: 0.85rem;
+  background: #fff6e8;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 236, 200, 0.7),
+    0 0 8px rgba(255, 240, 210, 0.55);
+  transform: scale(1.05);
 }
 
 .neck.fit.real .dot.chord {
-  width: 1.15rem;
-  height: 1.15rem;
-  max-width: 1.15rem;
-  max-height: 1.15rem;
-  background: rgba(232, 93, 59, 0.88);
-  box-shadow: inset 0 0 0 1.5px #fff6e8, 0 0 0 2px rgba(232, 93, 59, 0.45);
+  width: 0.78rem;
+  height: 0.78rem;
+  max-width: 0.78rem;
+  max-height: 0.78rem;
+  background: rgba(232, 93, 59, 0.92);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 246, 232, 0.85),
+    0 0 0 1.5px rgba(232, 93, 59, 0.35);
 }
 
 .neck.fit.real .dot.muted {
-  opacity: 0.2;
+  opacity: 0;
 }
 
 .strum-lane-hint {

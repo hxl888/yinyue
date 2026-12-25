@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { SONGS, type Song } from '~/utils/songs'
 import { expressMelody } from '~/utils/songExpress'
-import { arrangeForInstrument, drumGrooveFromMelody } from '~/utils/songArrange'
+import {
+  arrangeForInstrument,
+  drumGrooveForSong,
+  drumStyleForSong,
+  DRUM_STYLE_LABEL,
+} from '~/utils/songArrange'
 import type { InstrumentId } from '~/utils/samples'
 import { useAudio } from '~/composables/useAudio'
 
@@ -20,6 +25,19 @@ const menuStyle = ref<Record<string, string>>({})
 let playToken = 0
 
 const selected = computed(() => SONGS.find((s) => s.id === selectedId.value))
+
+/** Drums have no key — show groove style so songs don't look/sound identical. */
+function songChip(song: Song) {
+  if (props.instrument === 'drums') return DRUM_STYLE_LABEL[drumStyleForSong(song)]
+  return song.key
+}
+
+const selectedChip = computed(() => (selected.value ? songChip(selected.value) : ''))
+
+const drumStyleHint = computed(() => {
+  if (props.instrument !== 'drums' || !selected.value) return ''
+  return DRUM_STYLE_LABEL[drumStyleForSong(selected.value)]
+})
 
 function stop() {
   playToken++
@@ -57,7 +75,7 @@ async function playSong(song: Song) {
 
   try {
     if (props.instrument === 'drums') {
-      const hits = drumGrooveFromMelody(song.melody)
+      const hits = drumGrooveForSong(song)
       const wall0 = performance.now()
       let i = 0
       while (i < hits.length) {
@@ -74,8 +92,8 @@ async function playSong(song: Song) {
       return
     }
 
-    // Piano / guitar / bass / violin: real samples, one scheduled pass
-    const color = props.instrument as 'piano' | 'guitar' | 'bass' | 'violin'
+    // Melodic instruments: real samples, one scheduled pass
+    const color = props.instrument as 'piano' | 'guitar' | 'bass' | 'violin' | 'suona'
     const total = await playDemoMelody(melody, color)
     if (token !== playToken) {
       stopDemoSynth()
@@ -200,7 +218,7 @@ watch(
           <span class="trigger-main">
             <span class="title-line">
               <strong>{{ selected?.name || '选择曲目' }}</strong>
-              <span v-if="selected?.key" class="key-chip">{{ selected.key }}</span>
+              <span v-if="selectedChip" class="key-chip">{{ selectedChip }}</span>
             </span>
             <em v-if="selected?.tip">{{ selected.tip }}</em>
           </span>
@@ -228,9 +246,11 @@ watch(
             ? '贝斯主旋律'
             : instrument === 'violin'
               ? '小提琴主旋律'
-              : instrument === 'drums'
-                ? '鼓组编配'
-                : '钢琴主旋律'
+              : instrument === 'suona'
+                ? '唢呐主旋律'
+                : instrument === 'drums'
+                  ? `鼓组 · ${drumStyleHint}`
+                  : '钢琴主旋律'
       }}
       · 点停止后再换曲
     </p>
@@ -244,7 +264,14 @@ watch(
         aria-label="曲目列表"
         :style="menuStyle"
       >
-        <p class="menu-head">共 {{ SONGS.length }} 首短高潮 · 真钢琴音色 · 先听小星星对照</p>
+        <p class="menu-head">
+          共 {{ SONGS.length }} 首短高潮 ·
+          {{
+            instrument === 'drums'
+              ? '每首独立鼓点律动（非同一摇滚四拍）'
+              : '按当前乐器音色播放 · 先听小星星对照'
+          }}
+        </p>
         <button
           v-for="s in SONGS"
           :key="s.id"
@@ -259,7 +286,7 @@ watch(
             <span class="opt-name">{{ s.name }}</span>
             <span v-if="s.tip" class="opt-tip">{{ s.tip }}</span>
           </span>
-          <span class="key-chip">{{ s.key }}</span>
+          <span class="key-chip">{{ songChip(s) }}</span>
         </button>
       </div>
     </Teleport>

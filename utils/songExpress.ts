@@ -40,11 +40,28 @@ export function expressMelody(
     }))
   }
 
-  // Pluck instruments tolerate space; sustained ones need overlap
+  // Pluck instruments tolerate space; sustained / blown ones need overlap
+  // 唢呐比小提琴少叠一点，避免示范糊成一片啸叫
   const legatoBias =
-    instrument === 'violin' ? 1.22 : instrument === 'piano' ? 1.12 : instrument === 'bass' ? 1.05 : 0.98
+    instrument === 'violin'
+      ? 1.22
+      : instrument === 'suona'
+        ? 0.94
+        : instrument === 'piano'
+          ? 1.12
+          : instrument === 'bass'
+            ? 1.05
+            : 0.98
   const tempoScale =
-    instrument === 'violin' ? 1.06 : instrument === 'piano' ? 1.04 : instrument === 'bass' ? 1.02 : 1.0
+    instrument === 'violin'
+      ? 1.06
+      : instrument === 'suona'
+        ? 0.943
+        : instrument === 'piano'
+          ? 1.04
+          : instrument === 'bass'
+            ? 1.02
+            : 1.0
 
   const out: ExpressedNote[] = []
   let phrasePos = 0
@@ -74,6 +91,8 @@ export function expressMelody(
     if (!isStep) overlap *= 0.88
     if (instrument === 'violin' && isStep) overlap *= 1.08
     if (instrument === 'guitar') overlap = Math.min(overlap, 0.96)
+    // 唢呐示范少叠音，避免听成两层声
+    if (instrument === 'suona') overlap = Math.min(overlap, 0.92)
 
     let dur = Math.max(0.12, gap * overlap)
     // Don't let sustain crawl into the next phrase breath

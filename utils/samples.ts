@@ -69,6 +69,22 @@ export const VIOLIN_URLS: Record<string, string> = {
   C6: 'C6.mp3',
 }
 
+/**
+ * Suona multi-samples：sn7「有点意思」加性合成；高音不再贴百鸟录音（会漏进别的声）。
+ * `sn20-*` 绕过旧缓存。
+ */
+export const SUONA_URLS: Record<string, string> = {
+  'A#3': 'sn20-As3.wav',
+  D4: 'sn20-D4.wav',
+  F4: 'sn20-F4.wav',
+  'A#4': 'sn20-As4.wav',
+  D5: 'sn20-D5.wav',
+  F5: 'sn20-F5.wav',
+  'A#5': 'sn20-As5.wav',
+  D6: 'sn20-D6.wav',
+  F6: 'sn20-F6.wav',
+}
+
 export const DRUM_BASE = 'samples/drums/'
 
 export const DRUM_KITS = {
@@ -155,8 +171,17 @@ export const INSTRUMENTS = [
     short: '小提琴',
     en: 'Violin',
     path: '/violin',
-    blurb: '调式音阶与空弦高亮，按住如运弓。',
+    blurb: '空弦高亮，按住如运弓。',
     accent: '#6b3a5a',
+  },
+  {
+    id: 'suona',
+    name: '唢呐',
+    short: '唢呐',
+    en: 'Suona',
+    path: '/suona',
+    blurb: '按住吹奏，喜庆高亮，适合民乐旋律。',
+    accent: '#b83a2a',
   },
 ] as const
 

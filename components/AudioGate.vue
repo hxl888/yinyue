@@ -2,7 +2,7 @@
 import { useAudio } from '~/composables/useAudio'
 
 const props = defineProps<{
-  instrument?: 'piano' | 'guitar' | 'bass' | 'violin' | 'drums'
+  instrument?: 'piano' | 'guitar' | 'bass' | 'violin' | 'suona' | 'drums'
 }>()
 
 const { started, loading, error, start, loaded } = useAudio()
@@ -16,6 +16,7 @@ const labels: Record<string, string> = {
   guitar: '吉他',
   bass: '贝斯',
   violin: '小提琴',
+  suona: '唢呐',
 }
 
 const instrumentReady = computed(() => {
@@ -63,19 +64,26 @@ watch(
 <template>
   <div v-if="showUnlockGate" class="gate">
     <div class="card">
-      <p class="eyebrow">准备就绪</p>
-      <h2>点一下，开始弹{{ currentLabel }}</h2>
-      <p class="desc">
-        浏览器需要一次点击才能出声。只点这一次，之后换乐器会自动加载。
-      </p>
+      <template v-if="loading || unlocking">
+        <p class="eyebrow">加载中</p>
+        <h2>正在加载{{ currentLabel }}</h2>
+        <p class="desc">首次加载采样大约几秒，就绪后即可演奏。</p>
+      </template>
+      <template v-else>
+        <p class="eyebrow">准备就绪</p>
+        <h2>点一下，开始弹{{ currentLabel }}</h2>
+        <p class="desc">
+          <span class="desc-full">浏览器需要一次点击才能出声。只点这一次，之后换乐器会自动加载。</span>
+          <span class="desc-short">点一次出声，之后换乐器自动加载</span>
+        </p>
+      </template>
       <button class="cta" type="button" :disabled="loading || unlocking" @click="unlock">
         <span v-if="loading || unlocking" class="loading-label">
           <span class="spinner" aria-hidden="true" />
-          正在加载{{ currentLabel }}…
+          请稍候…
         </span>
         <span v-else>开始演奏</span>
       </button>
-      <p v-if="loading || unlocking" class="hint">首次加载采样大约几秒。</p>
       <p v-if="error" class="err" role="alert">{{ error }}</p>
     </div>
   </div>
@@ -104,43 +112,6 @@ watch(
   min-height: 48vh;
   padding: 1.5rem 0;
   animation: rise 0.6s ease both;
-}
-
-@media (max-width: 719px) {
-  .gate {
-    min-height: auto;
-    padding: 0.55rem 0 0.85rem;
-    place-items: stretch center;
-  }
-
-  .card {
-    width: 100%;
-    padding: 0.9rem 0.85rem;
-    border-radius: 12px;
-  }
-
-  h2 {
-    font-size: 1.15rem;
-  }
-
-  .desc {
-    margin: 0.4rem 0 0.75rem;
-    font-size: 0.8rem;
-    line-height: 1.45;
-  }
-
-  .cta {
-    min-width: 0;
-    width: 100%;
-    min-height: 2.5rem;
-    padding: 0.55rem 1rem;
-    font-size: 0.9rem;
-  }
-
-  .hint,
-  .err {
-    font-size: 0.74rem;
-  }
 }
 
 .card {
@@ -176,6 +147,10 @@ h2 {
   color: var(--ink-soft);
   line-height: 1.6;
   font-size: 0.92rem;
+}
+
+.desc-short {
+  display: none;
 }
 
 .cta {
@@ -244,5 +219,110 @@ h2 {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* H5 覆盖必须写在基础样式之后，否则会被桌面规则盖掉 */
+@media (max-width: 720px) {
+  .gate {
+    min-height: auto;
+    padding: 0.4rem 0 0.65rem;
+    place-items: stretch center;
+  }
+
+  .card {
+    width: 100%;
+    padding: 0.7rem 0.75rem 0.8rem;
+    border-radius: 12px;
+  }
+
+  .eyebrow {
+    margin: 0 0 0.25rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+  }
+
+  h2 {
+    font-size: 1rem !important;
+    line-height: 1.3;
+  }
+
+  .desc-full {
+    display: none;
+  }
+
+  .desc-short {
+    display: inline;
+  }
+
+  .desc {
+    margin: 0.3rem 0 0.65rem !important;
+    font-size: 0.7rem !important;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cta {
+    min-width: 7.2rem !important;
+    width: auto !important;
+    max-width: 100%;
+    min-height: 2.05rem !important;
+    padding: 0.38rem 1.1rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  .hint,
+  .err {
+    font-size: 0.7rem;
+  }
+
+  .loading-label.dark {
+    font-size: 0.78rem;
+  }
+
+  .spinner {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}
+</style>
+
+<style>
+/* 非 scoped：配合 html.is-h5，避免只靠媒体查询时手机 WebView 漏网 */
+html.is-h5 .gate .card {
+  width: 100%;
+  padding: 0.7rem 0.75rem 0.8rem;
+  border-radius: 12px;
+}
+
+html.is-h5 .gate h2 {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+html.is-h5 .gate .desc-full {
+  display: none;
+}
+
+html.is-h5 .gate .desc-short {
+  display: inline;
+}
+
+html.is-h5 .gate .desc {
+  margin: 0.3rem 0 0.65rem;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.is-h5 .gate .cta {
+  min-width: 7.2rem;
+  width: auto;
+  min-height: 2.05rem;
+  padding: 0.38rem 1.1rem;
+  font-size: 0.8rem;
 }
 </style>

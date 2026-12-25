@@ -6,10 +6,14 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "nuxt dev",
+    "dev": "nuxt dev --host 0.0.0.0",
+    "seo:generate": "node scripts/generate-seo.mjs",
+    "seo:submit": "node scripts/submit-seo.mjs",
+    "prebuild": "node scripts/generate-seo.mjs",
     "build": "nuxt build",
+    "pregenerate": "node scripts/generate-seo.mjs",
     "generate": "nuxt generate",
-    "generate:pages": "NUXT_APP_BASE_URL=/yinyue/ nuxt generate",
+    "generate:pages": "NUXT_APP_BASE_URL=/yinyue/ NUXT_PUBLIC_SITE_ORIGIN=https://hxl888.github.io/yinyue SITE_ORIGIN=https://hxl888.github.io/yinyue npm run generate",
     "deploy:pages": "bash scripts/deploy-pages.sh",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"

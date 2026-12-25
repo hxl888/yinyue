@@ -94,6 +94,18 @@ function arrangeViolin(melody: SongNote[]): SongNote[] {
   })
 }
 
+/** Suona: bright mid-high reed range (roughly D4–D6). */
+function arrangeSuona(melody: SongNote[]): SongNote[] {
+  return melody.map((n) => {
+    let note = n.note
+    if (noteAbs(note) < noteAbs('D4')) note = transposeNote(note, 12)
+    if (noteAbs(note) < noteAbs('D4')) note = transposeNote(note, 12)
+    if (noteAbs(note) > noteAbs('D6')) note = transposeNote(note, -12)
+    if (noteAbs(note) > noteAbs('D6')) note = transposeNote(note, -12)
+    return { ...n, note, vel: Math.min(0.96, (n.vel ?? 0.86) * 1.04) }
+  })
+}
+
 /**
  * Arrange the same song so each instrument has distinct register & density.
  * (Same tune, different “编配” — not the same MIDI dump.)
@@ -103,6 +115,7 @@ export function arrangeForInstrument(song: Song, instrument: InstrumentId): Song
   if (instrument === 'bass') return arrangeBass(melody)
   if (instrument === 'guitar') return arrangeGuitarMelody(melody)
   if (instrument === 'violin') return arrangeViolin(melody)
+  if (instrument === 'suona') return arrangeSuona(melody)
   if (instrument === 'drums') return melody
   // piano — keep written climax, gentle clamp
   return melody.map((n) => ({ ...n, note: clampOctave(n.note, 3, 6) }))
@@ -110,47 +123,209 @@ export function arrangeForInstrument(song: Song, instrument: InstrumentId): Song
 
 export type DrumHit = { pad: string; at: number; vel: number }
 
-/**
- * Build a song-length drum groove from melody timing — not pitch→pad chaos.
- * Kick/snare backbeat + hats follow the tune's pulse; phrase edges get accents.
- */
-export function drumGrooveFromMelody(melody: SongNote[]): DrumHit[] {
-  if (!melody.length) return []
-  const gaps = melody.map((n) => n.gap)
-  const total = gaps.reduce((s, g) => s + Math.max(0.08, g), 0)
+/** Per-song groove identity — drums have no key; styles must differ by tune. */
+export type DrumStyle =
+  | 'bounce'
+  | 'march'
+  | 'drama'
+  | 'ballad'
+  | 'disco'
+  | 'dream'
+  | 'folk'
+  | 'rock'
+
+export const DRUM_STYLE_LABEL: Record<DrumStyle, string> = {
+  bounce: '弹跳童谣',
+  march: '进行曲',
+  drama: '戏剧慢板',
+  ballad: '抒情半拍',
+  disco: '迪斯科',
+  dream: '空灵感',
+  folk: '民乐锣鼓',
+  rock: '摇滚四拍',
+}
+
+/** Explicit map so swapping songs never collapses to one Rock backbeat. */
+export const SONG_DRUM_STYLE: Record<string, DrumStyle> = {
+  twinkle: 'bounce',
+  birthday: 'bounce',
+  'ode-joy': 'march',
+  'shanghai-tan': 'drama',
+  yueliang: 'ballad',
+  tianmimi: 'disco',
+  hulwa: 'bounce',
+  songbie: 'ballad',
+  'sky-castle': 'dream',
+  liangzhu: 'ballad',
+  bainiao: 'folk',
+  canghai: 'folk',
+  'two-tigers': 'bounce',
+}
+
+export function drumStyleForSong(song: Song): DrumStyle {
+  return SONG_DRUM_STYLE[song.id] ?? 'rock'
+}
+
+function melodyTiming(melody: SongNote[]) {
+  const gaps = melody.map((n) => Math.max(0.08, n.gap))
+  const total = gaps.reduce((s, g) => s + g, 0)
   const quarters = gaps.filter((g) => g >= 0.22 && g <= 0.55)
   const beat =
     quarters.length > 0
       ? quarters.reduce((a, b) => a + b, 0) / quarters.length
-      : Math.max(0.28, Math.min(0.4, total / Math.max(8, melody.length)))
-  const eighth = beat / 2
+      : Math.max(0.28, Math.min(0.45, total / Math.max(8, melody.length)))
+  return { gaps, total, beat, eighth: beat / 2, sixteenth: beat / 4 }
+}
 
-  const hits: DrumHit[] = []
-  for (let t = 0, i = 0; t < total - 0.01; t += eighth, i++) {
-    hits.push({
-      pad: 'hihat',
-      at: t,
-      vel: i % 2 === 0 ? 0.62 : 0.48,
-    })
-  }
-  for (let t = 0, i = 0; t < total - 0.01; t += beat, i++) {
-    const slot = i % 4
-    if (slot === 0 || slot === 2) hits.push({ pad: 'kick', at: t, vel: slot === 0 ? 0.92 : 0.82 })
-    if (slot === 1 || slot === 3) hits.push({ pad: 'snare', at: t, vel: 0.86 })
-  }
-
+function phraseAccents(hits: DrumHit[], melody: SongNote[], mode: DrumStyle) {
   let acc = 0
   melody.forEach((n, i) => {
     const g = Math.max(0.08, n.gap)
     const prev = melody[i - 1]
-    if (i === 0) hits.push({ pad: 'crash', at: 0, vel: 0.7 })
-    else if (prev && prev.gap >= 0.85) hits.push({ pad: 'kick', at: acc, vel: 0.88 })
-    if (g >= 1.0) hits.push({ pad: 'tom2', at: acc + g * 0.45, vel: 0.72 })
+    if (i === 0) {
+      hits.push({
+        pad: mode === 'dream' || mode === 'ballad' ? 'ride' : 'crash',
+        at: 0,
+        vel: mode === 'folk' ? 0.78 : 0.68,
+      })
+    } else if (prev && prev.gap >= 0.85) {
+      if (mode === 'folk') {
+        hits.push({ pad: 'tom1', at: acc, vel: 0.8 })
+        hits.push({ pad: 'tom3', at: acc + 0.08, vel: 0.72 })
+      } else if (mode === 'drama') {
+        hits.push({ pad: 'tom2', at: acc, vel: 0.78 })
+        hits.push({ pad: 'crash', at: acc, vel: 0.55 })
+      } else if (mode !== 'ballad') {
+        hits.push({ pad: 'kick', at: acc, vel: 0.86 })
+      }
+    }
+    if (g >= 1.0) {
+      if (mode === 'folk') {
+        hits.push({ pad: 'tom2', at: acc + g * 0.35, vel: 0.74 })
+        hits.push({ pad: 'tom1', at: acc + g * 0.55, vel: 0.7 })
+        hits.push({ pad: 'tom3', at: acc + g * 0.72, vel: 0.76 })
+      } else if (mode === 'drama') {
+        hits.push({ pad: 'tom3', at: acc + g * 0.4, vel: 0.7 })
+        hits.push({ pad: 'snare', at: acc + g * 0.62, vel: 0.55 })
+      } else if (mode === 'dream') {
+        hits.push({ pad: 'ride', at: acc + g * 0.5, vel: 0.45 })
+      } else {
+        hits.push({ pad: 'tom2', at: acc + g * 0.45, vel: 0.7 })
+      }
+    }
     acc += g
   })
+}
 
+function buildStyleGroove(style: DrumStyle, beat: number, eighth: number, sixteenth: number, total: number): DrumHit[] {
+  const hits: DrumHit[] = []
+  const push = (pad: string, at: number, vel: number) => {
+    if (at >= 0 && at < total - 0.01) hits.push({ pad, at, vel })
+  }
+
+  if (style === 'bounce') {
+    for (let t = 0, i = 0; t < total; t += eighth, i++) {
+      push('hihat', t, i % 2 === 0 ? 0.7 : 0.42)
+    }
+    for (let t = 0, i = 0; t < total; t += beat, i++) {
+      const s = i % 4
+      if (s === 0) push('kick', t, 0.94)
+      if (s === 1) push('snare', t, 0.8)
+      if (s === 2) {
+        push('kick', t, 0.78)
+        push('kick', t + sixteenth, 0.62)
+      }
+      if (s === 3) push('snare', t, 0.84)
+    }
+  } else if (style === 'march') {
+    for (let t = 0, i = 0; t < total; t += beat, i++) {
+      push('snare', t, i % 2 === 0 ? 0.88 : 0.72)
+      push('snare', t + eighth * 0.92, 0.55)
+      if (i % 2 === 0) push('kick', t, 0.9)
+      else push('kick', t + eighth, 0.7)
+    }
+    for (let t = 0, i = 0; t < total; t += eighth, i++) {
+      if (i % 2 === 0) push('hihat', t, 0.5)
+    }
+  } else if (style === 'drama') {
+    // Sparse, cinematic — half-time pulse, tom color, not busy rock
+    for (let t = 0, i = 0; t < total; t += beat * 2, i++) {
+      push('kick', t, 0.9)
+      push('snare', t + beat, 0.78)
+      push('ride', t + eighth, 0.38)
+      push('ride', t + beat + eighth, 0.34)
+      if (i % 2 === 1) push('tom2', t + beat * 1.5, 0.62)
+    }
+  } else if (style === 'ballad') {
+    for (let t = 0, i = 0; t < total; t += beat * 2, i++) {
+      push('kick', t, 0.82)
+      push('snare', t + beat, 0.68)
+      push('ride', t, 0.4)
+      push('ride', t + beat, 0.32)
+      if (i % 2 === 0) push('hihat', t + beat * 1.5, 0.28)
+    }
+  } else if (style === 'disco') {
+    for (let t = 0; t < total; t += beat) push('kick', t, 0.9)
+    for (let t = 0, i = 0; t < total; t += beat, i++) {
+      if (i % 2 === 1) push('snare', t, 0.86)
+    }
+    for (let t = 0, i = 0; t < total; t += eighth, i++) {
+      if (i % 2 === 1) push('hihat', t, 0.72)
+      else push('hihat', t, 0.4)
+    }
+  } else if (style === 'dream') {
+    for (let t = 0, i = 0; t < total; t += beat, i++) {
+      push('ride', t, i % 2 === 0 ? 0.48 : 0.36)
+      if (i % 4 === 0) push('kick', t, 0.7)
+      if (i % 4 === 2) push('snare', t, 0.45)
+      if (i % 8 === 6) push('tom1', t + eighth, 0.4)
+    }
+  } else if (style === 'folk') {
+    // Chinese festive percussion feel — toms lead, light kick, sparse snare
+    for (let t = 0, i = 0; t < total; t += eighth, i++) {
+      const s = i % 8
+      if (s === 0) {
+        push('tom3', t, 0.88)
+        push('kick', t, 0.7)
+      } else if (s === 2) push('tom2', t, 0.72)
+      else if (s === 3) push('tom1', t, 0.55)
+      else if (s === 4) {
+        push('snare', t, 0.78)
+        push('tom2', t, 0.5)
+      } else if (s === 6) push('tom1', t, 0.68)
+      else if (s === 7) push('tom3', t, 0.6)
+      if (s === 1 || s === 5) push('hihat', t, 0.35)
+    }
+  } else {
+    // rock fallback
+    for (let t = 0, i = 0; t < total; t += eighth, i++) {
+      push('hihat', t, i % 2 === 0 ? 0.62 : 0.48)
+    }
+    for (let t = 0, i = 0; t < total; t += beat, i++) {
+      const slot = i % 4
+      if (slot === 0 || slot === 2) push('kick', t, slot === 0 ? 0.92 : 0.82)
+      if (slot === 1 || slot === 3) push('snare', t, 0.86)
+    }
+  }
+
+  return hits
+}
+
+/**
+ * Build a song-length drum groove. Style is per-song so demos don't all sound like
+ * the same Rock 1–2–3–4 backbeat.
+ */
+export function drumGrooveFromMelody(melody: SongNote[], style: DrumStyle = 'rock'): DrumHit[] {
+  if (!melody.length) return []
+  const { total, beat, eighth, sixteenth } = melodyTiming(melody)
+  const hits = buildStyleGroove(style, beat, eighth, sixteenth, total)
+  phraseAccents(hits, melody, style)
   hits.sort((a, b) => a.at - b.at || a.pad.localeCompare(b.pad))
   return hits
+}
+
+export function drumGrooveForSong(song: Song): DrumHit[] {
+  return drumGrooveFromMelody(song.melody, drumStyleForSong(song))
 }
 
 export function chordCycleForSong(song: Song): string[] {

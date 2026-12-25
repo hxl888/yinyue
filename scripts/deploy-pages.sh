@@ -8,6 +8,7 @@ PAGES_REPO="${YINYUE_PAGES_REPO:-git@github.com:hxl888/yinyue.git}"
 PAGES_BRANCH="${YINYUE_PAGES_BRANCH:-gh-pages}"
 SITE_URL="${YINYUE_PAGES_URL:-https://hxl888.github.io/yinyue}"
 BASE_URL="${NUXT_APP_BASE_URL:-/yinyue/}"
+SITE_ORIGIN="${SITE_ORIGIN:-${NUXT_PUBLIC_SITE_ORIGIN:-$SITE_URL}}"
 
 cd "$ROOT"
 
@@ -20,8 +21,11 @@ ${SRC_SUBJECT}
 EOF
 )"
 
-echo "==> Build Pages package (base ${BASE_URL})"
-NUXT_APP_BASE_URL="$BASE_URL" npm run generate
+echo "==> Build Pages package (base ${BASE_URL}, origin ${SITE_ORIGIN})"
+export NUXT_APP_BASE_URL="$BASE_URL"
+export NUXT_PUBLIC_SITE_ORIGIN="$SITE_ORIGIN"
+export SITE_ORIGIN
+npm run generate
 
 DIST_DIR="$ROOT/.output/public"
 if [[ ! -f "$DIST_DIR/index.html" ]]; then

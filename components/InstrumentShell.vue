@@ -1,20 +1,48 @@
 <script setup lang="ts">
 import type { InstrumentId } from '~/utils/samples'
+import { hasTuner } from '~/utils/tunings'
 
-defineProps<{
+const props = defineProps<{
   title: string
   english: string
   summary: string
   instrument: InstrumentId
 }>()
 
+const route = useRoute()
+const router = useRouter()
+
 const tipsOpen = ref(false)
+const tunerOpen = ref(false)
+const showTuner = computed(() => hasTuner(props.instrument))
 
 function openTips() {
   tipsOpen.value = true
 }
 
+function openTuner() {
+  tunerOpen.value = true
+}
+
+function closeTuner() {
+  tunerOpen.value = false
+  if (route.query.tuner != null) {
+    const q = { ...route.query }
+    delete q.tuner
+    router.replace({ path: route.path, query: q })
+  }
+}
+
 provide('openInstrumentTips', openTips)
+
+watch(
+  () => route.query.tuner,
+  (v) => {
+    if (!showTuner.value) return
+    if (v === '1' || v === 'true' || v === '') openTuner()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -23,9 +51,19 @@ provide('openInstrumentTips', openTips)
       <p class="eyebrow">{{ english }}</p>
       <div class="title-row">
         <h1>{{ title }}</h1>
-        <button type="button" class="tips-btn" @click="tipsOpen = true">
-          使用技巧
-        </button>
+        <div class="title-actions">
+          <button
+            v-if="showTuner"
+            type="button"
+            class="tips-btn tuner-btn"
+            @click="openTuner"
+          >
+            调音器
+          </button>
+          <button type="button" class="tips-btn" @click="tipsOpen = true">
+            使用技巧
+          </button>
+        </div>
       </div>
       <p class="summary">{{ summary }}</p>
     </header>
@@ -40,7 +78,10 @@ provide('openInstrumentTips', openTips)
         </div>
       </AudioGate>
       <template #fallback>
-        <div class="fallback">正在准备演奏台…</div>
+        <div class="fallback" role="status">
+          <span class="fallback-spin" aria-hidden="true" />
+          正在准备演奏台…
+        </div>
       </template>
     </ClientOnly>
 
@@ -50,6 +91,16 @@ provide('openInstrumentTips', openTips)
       :title="title"
       @close="tipsOpen = false"
     />
+
+    <ClientOnly>
+      <InstrumentTuner
+        v-if="showTuner"
+        :open="tunerOpen"
+        :instrument="instrument"
+        :title="title"
+        @close="closeTuner"
+      />
+    </ClientOnly>
   </section>
 </template>
 
@@ -77,6 +128,23 @@ provide('openInstrumentTips', openTips)
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.65rem;
+}
+
+.title-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tuner-btn {
+  border-color: rgba(232, 93, 59, 0.28);
+  background: rgba(232, 93, 59, 0.08);
+  color: var(--accent-deep);
+}
+
+.tuner-btn:hover {
+  background: rgba(232, 93, 59, 0.14);
 }
 
 h1 {
@@ -142,7 +210,40 @@ h1 {
   }
 
   .fallback {
-    min-height: 22vh;
+    min-height: auto;
+    padding: 0.85rem 0.75rem;
+  }
+}
+
+.fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0.35rem 0 0.75rem;
+  padding: 1rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.48);
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.fallback-spin {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 2px solid rgba(20, 32, 24, 0.15);
+  border-top-color: var(--ink);
+  animation: fallback-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes fallback-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 </style>

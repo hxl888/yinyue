@@ -54,7 +54,12 @@ function toggleCell(track: TrackId, i: number) {
   activePreset.value = ''
 }
 
+/** 再点同一预设 → 清空（取消选中）；换预设则加载 */
 function loadPreset(name: keyof typeof PRESETS) {
+  if (activePreset.value === name) {
+    clearGrid()
+    return
+  }
   const p = PRESETS[name]
   for (const t of TRACKS) {
     grid[t.id] = Array(STEPS).fill(false)
@@ -121,12 +126,20 @@ loadPreset('rock')
     <div class="head">
       <strong>鼓机</strong>
       <div class="actions">
-        <button type="button" :class="{ preset: activePreset === 'rock' }" @click="loadPreset('rock')">
+        <button
+          type="button"
+          :class="{ preset: activePreset === 'rock' }"
+          :aria-pressed="activePreset === 'rock'"
+          :title="activePreset === 'rock' ? '再点清空' : '加载摇滚律动'"
+          @click="loadPreset('rock')"
+        >
           摇滚
         </button>
         <button
           type="button"
           :class="{ preset: activePreset === 'hiphop' }"
+          :aria-pressed="activePreset === 'hiphop'"
+          :title="activePreset === 'hiphop' ? '再点清空' : '加载嘻哈律动'"
           @click="loadPreset('hiphop')"
         >
           嘻哈
@@ -134,13 +147,15 @@ loadPreset('rock')
         <button
           type="button"
           :class="{ preset: activePreset === 'disco' }"
+          :aria-pressed="activePreset === 'disco'"
+          :title="activePreset === 'disco' ? '再点清空' : '加载迪斯科律动'"
           @click="loadPreset('disco')"
         >
           迪斯科
         </button>
         <button type="button" class="ghost" @click="clearGrid">清空</button>
         <button type="button" class="play" :class="{ on: playing }" @click="toggle">
-          {{ playing ? '停止' : '播放' }}
+          {{ playing ? '停止' : '循环' }}
         </button>
       </div>
     </div>

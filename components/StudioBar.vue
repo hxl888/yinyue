@@ -95,7 +95,8 @@ async function toggleRecord() {
         @click="toggleRecord"
       >
         <span class="dot" aria-hidden="true" />
-        {{ recording ? '停止并下载' : '录音' }}
+        <span class="rec-short">{{ recording ? '停止' : '录音' }}</span>
+        <span class="rec-full">{{ recording ? '停止并下载' : '录音' }}</span>
       </button>
     </div>
   </div>
@@ -151,45 +152,58 @@ async function toggleRecord() {
 
 .body {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
+  flex-wrap: nowrap;
+  gap: 0.3rem 0.4rem;
   align-items: center;
-  padding: 0 0.7rem 0.55rem;
+  padding: 0 0.55rem 0.45rem;
   border-top: 1px solid var(--line);
-  padding-top: 0.5rem;
+  padding-top: 0.4rem;
+  min-width: 0;
 }
 
 .ctrl {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  font-size: 0.76rem;
+  gap: 0.22rem;
+  font-size: 0.7rem;
   color: var(--ink-soft);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ctrl span {
+  flex-shrink: 0;
 }
 
 .ctrl em {
   font-style: normal;
-  min-width: 2rem;
+  min-width: 1.6rem;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
   font-weight: 600;
-  font-size: 0.76rem;
+  font-size: 0.7rem;
+  flex-shrink: 0;
 }
 
 .ctrl input[type='range'] {
-  width: 72px;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 2.5rem;
+  max-width: 4.5rem;
   accent-color: var(--teal);
 }
 
 .metro,
 .rec {
-  padding: 0.3rem 0.65rem;
+  flex-shrink: 0;
+  padding: 0.22rem 0.48rem;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--panel-solid);
-  font-size: 0.76rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  min-height: 1.95rem;
+  min-height: 1.75rem;
+  white-space: nowrap;
 }
 
 .metro.on {
@@ -201,8 +215,11 @@ async function toggleRecord() {
 .rec {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-left: auto;
+  gap: 0.28rem;
+}
+
+.rec-full {
+  display: none;
 }
 
 .rec .dot {
@@ -248,16 +265,18 @@ async function toggleRecord() {
   .body {
     border-top: none;
     padding: 0.65rem 0.9rem;
-    gap: 0.55rem 0.9rem;
+    gap: 0.55rem 0.75rem;
   }
 
   .ctrl {
+    flex: 0 1 auto;
     font-size: 0.82rem;
     gap: 0.4rem;
   }
 
   .ctrl input[type='range'] {
     width: 96px;
+    max-width: 96px;
   }
 
   .ctrl em {
@@ -270,6 +289,18 @@ async function toggleRecord() {
     padding: 0.4rem 0.8rem;
     font-size: 0.82rem;
     min-height: 2.15rem;
+  }
+
+  .rec {
+    margin-left: auto;
+  }
+
+  .rec-short {
+    display: none;
+  }
+
+  .rec-full {
+    display: inline;
   }
 }
 </style>

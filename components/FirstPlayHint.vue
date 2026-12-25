@@ -5,11 +5,12 @@ const visible = ref(false)
 const openTips = inject<(() => void) | undefined>('openInstrumentTips', undefined)
 
 const copy: Record<string, string> = {
-  piano: '点「曲目」选歌 → 播放；听完再自己按键。',
-  drums: '曲目选歌可听鼓点伴奏；或直接点鼓面自己打。',
+  piano: '曲目听旋律；页内点白键，或打开琴键。',
+  drums: '曲目每首鼓点风格不同；或直接点鼓面自己打。',
   guitar: '上方曲目听旋律；下方「和弦进行」练扫弦。',
-  bass: '曲目选歌用贝斯听旋律；或点 Root–5th 短句。',
-  violin: '曲目选歌播放；再按住音位像运弓跟弹。',
+  bass: '曲目听旋律；页内点空弦，或打开指板练短句。',
+  violin: '曲目选歌；页内按住空弦运弓，或打开指板。',
+  suona: '曲目可听百鸟朝凤；页内指孔按住吹，或打开全部指孔。',
 }
 
 function storageKey(id: string) {

@@ -7,12 +7,13 @@ import {
   GUITAR_URLS,
   PIANO_URLS,
   SAMPLE_BASE,
+  SUONA_URLS,
   VIOLIN_URLS,
   type DrumKitId,
 } from '~/utils/samples'
 
 type ToneModule = typeof ToneType
-type Melodic = 'piano' | 'guitar' | 'bass' | 'violin'
+type Melodic = 'piano' | 'guitar' | 'bass' | 'violin' | 'suona'
 
 const ready = ref(false)
 const loading = ref(false)
@@ -41,12 +42,13 @@ let demoGen = 0
 /** Transport.schedule ids — cleared on stop so pending notes never fire. */
 let demoSchedIds: number[] = []
 /** Where the sampler was connected before a demo hijack. */
-let demoPrevDest: ToneType.Gain | ToneType.Reverb | null = null
+let demoPrevDest: ToneType.ToneAudioNode | null = null
 
 const piano = shallowRef<ToneType.Sampler | null>(null)
 const guitar = shallowRef<ToneType.Sampler | null>(null)
 const bass = shallowRef<ToneType.Sampler | null>(null)
 const violin = shallowRef<ToneType.Sampler | null>(null)
+const suona = shallowRef<ToneType.Sampler | null>(null)
 const drums = shallowRef<ToneType.Players | null>(null)
 const activeDrumKit = ref<DrumKitId>('acoustic')
 
@@ -58,22 +60,30 @@ let busInflight: Promise<void> | null = null
 
 const MELODIC_SPEC: Record<
   Melodic,
-  { dir: string; urls: Record<string, string>; release: number; wet: boolean }
+  { dir: string; urls: Record<string, string>; release: number; wet: boolean; attack?: number }
 > = {
   // Longer release so demo melodies don't get chopped between notes
   piano: { dir: 'piano', urls: PIANO_URLS, release: 2.2, wet: true },
   guitar: { dir: 'guitar-acoustic', urls: GUITAR_URLS, release: 0.7, wet: false },
   bass: { dir: 'bass-electric', urls: BASS_URLS, release: 1.15, wet: false },
   violin: { dir: 'violin', urls: VIOLIN_URLS, release: 2.8, wet: true },
+  // 录音簧片干声：稍慢起吹减电子感，短收气
+  suona: { dir: 'suona', urls: SUONA_URLS, release: 0.28, wet: false, attack: 0.02 },
 }
 
-const refs: Record<Melodic, typeof piano> = { piano, guitar, bass, violin }
+const refs: Record<Melodic, typeof piano> = { piano, guitar, bass, violin, suona }
+
+function melodicDest(name: Melodic): ToneType.ToneAudioNode {
+  if (MELODIC_SPEC[name].wet && reverb) return reverb
+  return masterGain!
+}
 
 function loadSampler(
   T: ToneModule,
   dir: string,
   urls: Record<string, string>,
   release = 1,
+  attack = 0,
 ): Promise<ToneType.Sampler> {
   return new Promise((resolve, reject) => {
     let settled = false
@@ -87,6 +97,7 @@ function loadSampler(
     const sampler = new T.Sampler({
       urls,
       baseUrl: `${SAMPLE_BASE}${dir}/`,
+      attack,
       release,
       onload: () => {
         if (settled) return
@@ -240,8 +251,8 @@ export function useAudio() {
       await ensureBus(T)
       if (refs[name].value) return
       const spec = MELODIC_SPEC[name]
-      const s = await loadSampler(T, spec.dir, spec.urls, spec.release)
-      s.connect(spec.wet ? reverb! : masterGain!)
+      const s = await loadSampler(T, spec.dir, spec.urls, spec.release, spec.attack ?? 0)
+      s.connect(melodicDest(name))
       refs[name].value = s
       loaded.value = { ...loaded.value, [name]: true }
     })()
@@ -352,7 +363,7 @@ export function useAudio() {
         s.releaseAll(Tone?.now())
         s.disconnect()
         if (demoPrevDest) s.connect(demoPrevDest)
-        else if (masterGain) s.connect(MELODIC_SPEC[demoColor].wet && reverb ? reverb : masterGain)
+        else if (masterGain) s.connect(melodicDest(demoColor))
         s.volume.value = 0
       } catch {
         /* ignore */
@@ -429,11 +440,12 @@ export function useAudio() {
     const s = refs[color].value
     if (!s) return 0
 
+    const dest = melodicDest(color)
     demoGain = new T.Gain(1)
-    demoGain.connect(MELODIC_SPEC[color].wet && reverb ? reverb! : masterGain!)
+    demoGain.connect(dest)
 
     // Hijack sampler output so stop() can silence ringing notes instantly
-    demoPrevDest = MELODIC_SPEC[color].wet && reverb ? reverb : masterGain
+    demoPrevDest = dest
     try {
       s.disconnect()
     } catch {

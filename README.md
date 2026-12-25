@@ -1,6 +1,6 @@
 # Yinyue · 音域
 
-浏览器里的在线乐器工作室：钢琴、架子鼓、木吉他、电贝斯、小提琴。
+浏览器里的在线乐器工作室：钢琴、架子鼓、木吉他、电贝斯、小提琴、唢呐；另有真琴麦克风调音器。
 
 ## 技术选型
 
@@ -21,9 +21,13 @@ npm run dev
 
 ```bash
 npm run generate
+# GitHub Pages 子路径
+npm run generate:pages
 ```
 
-产物在 `.output/public`，可部署到任意静态托管。
+产物在 `.output/public`。构建前会按 `SITE_ORIGIN` / `NUXT_PUBLIC_SITE_ORIGIN` 生成绝对地址 `sitemap.xml` 与 `robots.txt`。
+
+搜索引擎收录步骤见 [docs/seo.md](docs/seo.md)。
 
 ## 采样致谢
 
@@ -31,3 +35,4 @@ npm run generate
 
 - 钢琴 / 吉他 / 贝斯 / 小提琴：[nbrosowsky/tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)（CC-BY 3.0）
 - 架子鼓：[Tone.js audio drum-samples](https://github.com/Tonejs/audio)
+- 唢呐：sn7 喜庆加性合成（高音不贴百鸟录音，避免漏进别的声）→ `sn20-*`；干声直出

@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: /sitemap.xml
+# GitHub Pages 历史上曾对百度 UA 返回 403；百度收录请另部署可访问源站并改 SITE_ORIGIN。
+Sitemap: https://hxl888.github.io/yinyue/sitemap.xml
